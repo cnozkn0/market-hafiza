@@ -4,13 +4,11 @@ import { useEffect, useState } from 'react';
 import { STORAGE_KEYS } from '@/constants/config';
 import { getDatabase } from '@/db/client';
 import { runMigrations } from '@/db/migrations';
-import { hasAnyReceipts, seedDemoData } from '@/db/seed';
 import { useAppStore } from '@/store/appStore';
 
 export function useBootstrap() {
   const setReady = useAppStore((s) => s.setReady);
   const setOnboardingComplete = useAppStore((s) => s.setOnboardingComplete);
-  const bumpDataVersion = useAppStore((s) => s.bumpDataVersion);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -21,18 +19,12 @@ export function useBootstrap() {
         const db = await getDatabase();
         await runMigrations(db);
 
+        // Older builds used this flag for auto-seed; remove if still present.
+        await AsyncStorage.removeItem('@market_hafizam/demo_seeded').catch(() => undefined);
+
         const onboarding = await AsyncStorage.getItem(STORAGE_KEYS.onboardingComplete);
         if (!cancelled) {
           setOnboardingComplete(onboarding === 'true');
-        }
-
-        const alreadySeeded = await AsyncStorage.getItem(STORAGE_KEYS.demoSeeded);
-        const hasData = await hasAnyReceipts(db);
-
-        if (!hasData && alreadySeeded !== 'true') {
-          await seedDemoData(db);
-          await AsyncStorage.setItem(STORAGE_KEYS.demoSeeded, 'true');
-          bumpDataVersion();
         }
 
         if (!cancelled) {
@@ -51,7 +43,7 @@ export function useBootstrap() {
     return () => {
       cancelled = true;
     };
-  }, [bumpDataVersion, setOnboardingComplete, setReady]);
+  }, [setOnboardingComplete, setReady]);
 
   return { error };
 }

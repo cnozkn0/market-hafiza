@@ -8,6 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { layout } from '@/constants/layout';
 import { colors, radius, spacing, typography } from '@/constants/theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -25,14 +26,20 @@ export function Button({
   loading = false,
   disabled,
   style,
-  ...rest
+  onPress,
+  accessibilityLabel,
+  testID,
 }: Props) {
-  const isDisabled = disabled || loading;
+  const isDisabled = Boolean(disabled || loading);
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
+      onPress={onPress}
+      testID={testID}
       style={({ pressed }) => [
         styles.base,
         styles[variant],
@@ -40,7 +47,6 @@ export function Button({
         isDisabled && styles.disabled,
         style,
       ]}
-      {...rest}
     >
       {loading ? (
         <ActivityIndicator color={variant === 'primary' ? colors.white : colors.primary} />
@@ -53,7 +59,7 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 52,
+    minHeight: layout.minTouchSize + 8,
     borderRadius: radius.lg,
     paddingHorizontal: spacing.xl,
     alignItems: 'center',
@@ -75,7 +81,7 @@ const styles = StyleSheet.create({
     opacity: 0.88,
   },
   disabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   label: {
     ...typography.bodyMedium,

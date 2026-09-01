@@ -1,13 +1,12 @@
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { Alert } from 'react-native';
 
 import { AddReceiptSheet } from '@/components/receipts/AddReceiptSheet';
-import { colors, radius, spacing, typography } from '@/constants/theme';
+import { colors, radius, typography } from '@/constants/theme';
 import { useAppStore } from '@/store/appStore';
 import { createId } from '@/utils/id';
 import { todayISO } from '@/utils/date';
@@ -37,6 +36,7 @@ export default function TabLayout() {
           localId: createId('local'),
           rawName: '',
           quantity: 1,
+          unitPriceCents: 0,
           totalPriceCents: 0,
         },
       ],
@@ -89,9 +89,9 @@ export default function TabLayout() {
           tabBarStyle: {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
-            height: 58 + insets.bottom,
+            height: 56 + insets.bottom,
             paddingBottom: Math.max(insets.bottom, 8),
-            paddingTop: 8,
+            paddingTop: 6,
           },
           tabBarLabelStyle: {
             ...typography.captionMedium,
@@ -123,6 +123,7 @@ export default function TabLayout() {
                   accessibilityRole="button"
                   accessibilityLabel="Fiş Ekle"
                   onPress={() => setSheetOpen(true)}
+                  hitSlop={8}
                   style={styles.addButton}
                 >
                   <FontAwesome name="plus" size={18} color={colors.white} />
@@ -184,10 +185,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
     shadowColor: colors.primary,
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
     shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    elevation: 2,
   },
   addLabel: {
     color: colors.white,

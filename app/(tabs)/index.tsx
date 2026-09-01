@@ -10,10 +10,12 @@ import {
 import { useRouter } from 'expo-router';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 
 import { ChangeBadge } from '@/components/ui/ChangeBadge';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { colors, radius, spacing, typography } from '@/constants/theme';
+import { tabContentInset } from '@/constants/layout';
 import { getDatabase } from '@/db/client';
 import {
   getMonthlyPersonalInflation,
@@ -29,6 +31,7 @@ import { formatSignedPercent } from '@/utils/percentage';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const tabBarHeight = useBottomTabBarHeight();
   const router = useRouter();
   const dataVersion = useAppStore((s) => s.dataVersion);
   const [latest, setLatest] = useState<ReceiptWithItems | null>(null);
@@ -66,13 +69,13 @@ export default function HomeScreen() {
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + 100 },
+        { paddingTop: insets.top + spacing.lg, paddingBottom: tabContentInset(tabBarHeight) },
       ]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View style={styles.topRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.hello}>Merhaba 👋</Text>
+          <Text style={styles.hello}>Merhaba</Text>
           <Text style={styles.tagline}>
             Aldıklarının fiyatlarını senin için hatırlıyorum.
           </Text>
@@ -80,6 +83,7 @@ export default function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Ayarlar"
+          hitSlop={8}
           onPress={() => router.push('/settings')}
           style={styles.settingsBtn}
         >
@@ -94,7 +98,7 @@ export default function HomeScreen() {
             style={styles.latestCard}
             onPress={() => router.push(`/receipt/${latest.id}`)}
           >
-            <Text style={styles.merchant}>{latest.merchant}</Text>
+            <Text style={styles.merchant} numberOfLines={1}>{latest.merchant}</Text>
             <Text style={styles.meta}>{formatDateLong(latest.purchaseDate)}</Text>
             <Text style={styles.bigMoney}>{formatMoney(latest.totalAmountCents)}</Text>
             <Text style={styles.meta}>{latest.itemCount} ürün</Text>
@@ -143,7 +147,7 @@ export default function HomeScreen() {
               onPress={() => router.push(`/product/${item.productId}`)}
             >
               <View style={{ flex: 1 }}>
-                <Text style={styles.productName}>{item.displayName}</Text>
+                <Text style={styles.productName} numberOfLines={2}>{item.displayName}</Text>
                 <Text style={styles.meta}>
                   {item.lastMerchant} · {daysAgoLabel(item.lastPurchaseDate)}
                 </Text>
@@ -193,9 +197,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   settingsBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
@@ -262,6 +266,7 @@ const styles = StyleSheet.create({
   productRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 56,
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,

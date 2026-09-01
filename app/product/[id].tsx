@@ -1,6 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,14 +12,19 @@ import {
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/ui/Button';
 import { ChangeBadge } from '@/components/ui/ChangeBadge';
 import { PriceSparkline } from '@/components/ui/PriceSparkline';
+import { TextField } from '@/components/ui/TextField';
 import { colors, radius, spacing, typography } from '@/constants/theme';
+import { layout } from '@/constants/layout';
 import { getDatabase } from '@/db/client';
 import { getProductHistory, getProductStats } from '@/db/repositories/memory';
+import { renameProduct } from '@/db/repositories/products';
 import { useAppStore } from '@/store/appStore';
 import type { ProductPurchaseHistory, ProductStats } from '@/types';
 import { formatDateLong } from '@/utils/date';
+import { hapticSuccess } from '@/utils/haptics';
 import { formatMoney } from '@/utils/money';
 
 export default function ProductDetailScreen() {
@@ -25,8 +32,12 @@ export default function ProductDetailScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const dataVersion = useAppStore((s) => s.dataVersion);
+  const bumpDataVersion = useAppStore((s) => s.bumpDataVersion);
   const [stats, setStats] = useState<ProductStats | null>(null);
   const [history, setHistory] = useState<ProductPurchaseHistory[]>([]);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const [renaming, setRenaming] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -43,6 +54,49 @@ export default function ProductDetailScreen() {
     void load();
   }, [load, dataVersion]);
 
+  const openEditMenu = () => {
+    if (!stats || !id) return;
+    Alert.alert('Ürünü düzenle', undefined, [
+      {
+        text: 'Ürün adını düzenle',
+        onPress: () => {
+          setRenameValue(stats.displayName);
+          setRenameOpen(true);
+        },
+      },
+      {
+        text: 'Başka ürünle birleştir',
+        onPress: () => router.push(`/product/merge?id=${id}`),
+      },
+      {
+        text: 'Yanlış eşleşmeyi ayır',
+        onPress: () => router.push(`/product/split?id=${id}`),
+      },
+      { text: 'İptal', style: 'cancel' },
+    ]);
+  };
+
+  const saveRename = async () => {
+    if (!id) return;
+    const next = renameValue.trim();
+    if (!next) {
+      Alert.alert('Eksik bilgi', 'Ürün adı boş olamaz.');
+      return;
+    }
+    setRenaming(true);
+    try {
+      const db = await getDatabase();
+      await renameProduct(db, id, next);
+      bumpDataVersion();
+      await hapticSuccess();
+      setRenameOpen(false);
+    } catch {
+      Alert.alert('Hata', 'Ürün adı güncellenemedi.');
+    } finally {
+      setRenaming(false);
+    }
+  };
+
   if (!stats) {
     return (
       <View style={[styles.screen, styles.centered, { paddingTop: insets.top }]}>
@@ -56,13 +110,25 @@ export default function ProductDetailScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.md }]}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={layout.hitSlop}
+          style={styles.iconBtn}
+          accessibilityLabel="Geri"
+        >
           <FontAwesome name="chevron-left" size={18} color={colors.text} />
         </Pressable>
         <Text style={styles.title} numberOfLines={1}>
           {stats.displayName}
         </Text>
-        <View style={{ width: 18 }} />
+        <Pressable
+          onPress={openEditMenu}
+          hitSlop={layout.hitSlop}
+          style={styles.iconBtn}
+          accessibilityLabel="Ürünü düzenle"
+        >
+          <FontAwesome name="ellipsis-v" size={18} color={colors.text} />
+        </Pressable>
       </View>
 
       <ScrollView
@@ -99,15 +165,55 @@ export default function ProductDetailScreen() {
               onPress={() => router.push(`/receipt/${row.receiptId}`)}
             >
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.historyMerchant}>{row.merchant}</Text>
+                <Text style={styles.historyMerchant} numberOfLines={1}>
+                  {row.merchant}
+                </Text>
                 <Text style={styles.meta}>{formatDateLong(row.purchaseDate)}</Text>
                 <Text style={styles.meta}>{row.quantity} adet</Text>
               </View>
-              <Text style={styles.historyPrice}>{formatMoney(row.unitPriceCents)}</Text>
+              <Text style={styles.historyPrice}>
+                {formatMoney(row.unitPriceCents)}
+              </Text>
             </Pressable>
           ))}
         </View>
       </ScrollView>
+
+      <Modal
+        visible={renameOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setRenameOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.section}>Ürün adını düzenle</Text>
+            <TextField
+              value={renameValue}
+              onChangeText={setRenameValue}
+              placeholder="Ürün adı"
+              autoFocus
+            />
+            <View style={styles.modalActions}>
+              <Button
+                title="İptal"
+                variant="ghost"
+                onPress={() => setRenameOpen(false)}
+                disabled={renaming}
+                style={{ flex: 1 }}
+              />
+              <Button
+                title="Kaydet"
+                loading={renaming}
+                onPress={() => {
+                  void saveRename();
+                }}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -135,9 +241,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     marginBottom: spacing.md,
     gap: spacing.md,
+    minHeight: layout.minTouchSize,
+  },
+  iconBtn: {
+    width: layout.minTouchSize,
+    height: layout.minTouchSize,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     ...typography.heading,
@@ -167,11 +280,12 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    padding: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
     gap: spacing.xs,
   },
   statValue: {
@@ -186,6 +300,7 @@ const styles = StyleSheet.create({
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: layout.minTouchSize,
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
@@ -198,5 +313,21 @@ const styles = StyleSheet.create({
   historyPrice: {
     ...typography.price,
     color: colors.text,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  modalCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.xl,
+    gap: spacing.lg,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: spacing.md,
   },
 });

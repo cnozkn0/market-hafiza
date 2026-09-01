@@ -68,6 +68,9 @@ export default function RootLayout() {
         <Stack.Screen name="receipt/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="receipt/split/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="product/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="product/merge" options={{ headerShown: false }} />
+        <Stack.Screen name="product/split" options={{ headerShown: false }} />
+        <Stack.Screen name="dev/ocr-debug" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen
           name="parsing"

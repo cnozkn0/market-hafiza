@@ -129,7 +129,11 @@ export async function saveReceiptFromDraft(
       if (!item.rawName.trim()) continue;
       const product = await findOrCreateProduct(db, item.rawName);
       const quantity = item.quantity > 0 ? item.quantity : 1;
-      const unitPriceCents = Math.round(item.totalPriceCents / quantity);
+      const totalPriceCents = Math.max(0, Math.round(item.totalPriceCents));
+      const unitPriceCents =
+        item.unitPriceCents >= 0 && Number.isFinite(item.unitPriceCents)
+          ? Math.round(item.unitPriceCents)
+          : Math.round(totalPriceCents / quantity);
 
       await db.runAsync(
         `INSERT INTO receipt_items
@@ -142,7 +146,7 @@ export async function saveReceiptFromDraft(
           item.rawName.trim(),
           quantity,
           unitPriceCents,
-          item.totalPriceCents,
+          totalPriceCents,
         ],
       );
     }

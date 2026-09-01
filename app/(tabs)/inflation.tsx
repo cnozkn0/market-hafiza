@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { colors, spacing, typography } from '@/constants/theme';
+import { tabContentInset } from '@/constants/layout';
 import { getDatabase } from '@/db/client';
 import { getInflationSummary } from '@/db/repositories/inflation';
 import { useAppStore } from '@/store/appStore';
@@ -14,6 +16,7 @@ import { formatSignedPercent } from '@/utils/percentage';
 
 export default function InflationScreen() {
   const insets = useSafeAreaInsets();
+  const tabBarHeight = useBottomTabBarHeight();
   const router = useRouter();
   const dataVersion = useAppStore((s) => s.dataVersion);
   const [summary, setSummary] = useState<InflationSummary | null>(null);
@@ -34,7 +37,7 @@ export default function InflationScreen() {
       style={styles.screen}
       contentContainerStyle={{
         paddingTop: insets.top + spacing.lg,
-        paddingBottom: insets.bottom + 100,
+        paddingBottom: tabContentInset(tabBarHeight),
         paddingHorizontal: spacing.xl,
         gap: spacing.xxl,
       }}
@@ -65,7 +68,7 @@ export default function InflationScreen() {
                 onPress={() => router.push(`/product/${mover.productId}`)}
               >
                 <Text style={styles.moverIndex}>{index + 1}.</Text>
-                <Text style={styles.moverName}>{mover.displayName}</Text>
+                <Text style={styles.moverName} numberOfLines={2}>{mover.displayName}</Text>
                 <Text
                   style={[
                     styles.moverChange,
@@ -121,8 +124,8 @@ const styles = StyleSheet.create({
   },
   hero: {
     ...typography.priceLarge,
-    fontSize: 48,
-    lineHeight: 56,
+    fontSize: 40,
+    lineHeight: 46,
     color: colors.text,
   },
   meta: {
@@ -141,6 +144,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    minHeight: 48,
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,

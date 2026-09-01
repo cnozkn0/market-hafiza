@@ -9,12 +9,14 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "com.markethafizam.app",
       "infoPlist": {
         "NSCameraUsageDescription": "Fiş fotoğrafı çekmek için kameraya erişim gerekir.",
         "NSPhotoLibraryUsageDescription": "Galeriden fiş fotoğrafı seçmek için erişim gerekir."
       }
     },
     "android": {
+      "package": "com.markethafizam.app",
       "adaptiveIcon": {
         "backgroundColor": "#F7F5F2",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -34,6 +36,7 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
+      "expo-dev-client",
       [
         "expo-image-picker",
         {

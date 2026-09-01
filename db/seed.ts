@@ -2,8 +2,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { createId } from '@/utils/id';
 import { toCents } from '@/utils/money';
-import { normalizeProductName } from '@/utils/normalize';
 import { daysBefore, todayISO } from '@/utils/date';
+import { findOrCreateProduct } from '@/db/repositories/products';
 
 type SeedItem = {
   name: string;
@@ -95,26 +95,6 @@ const DEMO_RECEIPTS: SeedReceipt[] = [
   },
 ];
 
-async function findOrCreateProduct(
-  db: SQLiteDatabase,
-  displayName: string,
-  nowIso: string,
-): Promise<string> {
-  const normalized = normalizeProductName(displayName);
-  const existing = await db.getFirstAsync<{ id: string }>(
-    'SELECT id FROM products WHERE normalized_name = ?',
-    [normalized],
-  );
-  if (existing) return existing.id;
-
-  const id = createId('prod');
-  await db.runAsync(
-    'INSERT INTO products (id, normalized_name, display_name, created_at) VALUES (?, ?, ?, ?)',
-    [id, normalized, displayName, nowIso],
-  );
-  return id;
-}
-
 export async function seedDemoData(db: SQLiteDatabase): Promise<void> {
   const today = todayISO();
   const createdAt = new Date().toISOString();
@@ -150,7 +130,7 @@ export async function seedDemoData(db: SQLiteDatabase): Promise<void> {
       );
 
       for (const item of preparedItems) {
-        const productId = await findOrCreateProduct(db, item.name, createdAt);
+        const product = await findOrCreateProduct(db, item.name);
         await db.runAsync(
           `INSERT INTO receipt_items
            (id, receipt_id, product_id, raw_name, quantity, unit_price_cents, total_price_cents)
@@ -158,7 +138,7 @@ export async function seedDemoData(db: SQLiteDatabase): Promise<void> {
           [
             createId('item'),
             receiptId,
-            productId,
+            product.id,
             item.name.toLocaleUpperCase('tr-TR'),
             item.quantity,
             item.unitCents,
@@ -177,6 +157,8 @@ export async function clearAllData(db: SQLiteDatabase): Promise<void> {
       DELETE FROM split_people;
       DELETE FROM receipt_items;
       DELETE FROM receipts;
+      DELETE FROM product_corrections;
+      DELETE FROM product_aliases;
       DELETE FROM products;
     `);
   });

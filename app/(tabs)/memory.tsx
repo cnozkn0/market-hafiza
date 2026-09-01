@@ -8,11 +8,13 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 
 import { ChangeBadge } from '@/components/ui/ChangeBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TextField } from '@/components/ui/TextField';
 import { colors, spacing, typography } from '@/constants/theme';
+import { tabContentInset } from '@/constants/layout';
 import { getDatabase } from '@/db/client';
 import { listProductMemory } from '@/db/repositories/memory';
 import { useAppStore } from '@/store/appStore';
@@ -22,6 +24,7 @@ import { formatMoney } from '@/utils/money';
 
 export default function MemoryScreen() {
   const insets = useSafeAreaInsets();
+  const tabBarHeight = useBottomTabBarHeight();
   const router = useRouter();
   const dataVersion = useAppStore((s) => s.dataVersion);
   const [query, setQuery] = useState('');
@@ -50,11 +53,13 @@ export default function MemoryScreen() {
       </View>
 
       <FlatList
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         data={items}
         keyExtractor={(item) => item.productId}
         contentContainerStyle={{
           paddingHorizontal: spacing.xl,
-          paddingBottom: insets.bottom + 100,
+          paddingBottom: tabContentInset(tabBarHeight),
           flexGrow: 1,
         }}
         ListEmptyComponent={
@@ -69,7 +74,7 @@ export default function MemoryScreen() {
             onPress={() => router.push(`/product/${item.productId}`)}
           >
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.name}>{item.displayName}</Text>
+              <Text style={styles.name} numberOfLines={2}>{item.displayName}</Text>
               <Text style={styles.price}>{formatMoney(item.lastPriceCents)}</Text>
               <Text style={styles.meta}>
                 {item.lastMerchant} · {item.purchaseCount} kez aldın
@@ -102,6 +107,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.md,
+    minHeight: 64,
     paddingVertical: spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,

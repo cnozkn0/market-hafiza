@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { colors, spacing, typography } from '@/constants/theme';
+import { tabContentInset } from '@/constants/layout';
 import { getDatabase } from '@/db/client';
 import { listReceipts } from '@/db/repositories/receipts';
 import { useAppStore } from '@/store/appStore';
@@ -14,6 +16,7 @@ import { formatMoney } from '@/utils/money';
 
 export default function ReceiptsScreen() {
   const insets = useSafeAreaInsets();
+  const tabBarHeight = useBottomTabBarHeight();
   const router = useRouter();
   const dataVersion = useAppStore((s) => s.dataVersion);
   const [receipts, setReceipts] = useState<ReceiptWithItems[]>([]);
@@ -35,7 +38,7 @@ export default function ReceiptsScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={{
           paddingHorizontal: spacing.xl,
-          paddingBottom: insets.bottom + 100,
+          paddingBottom: tabContentInset(tabBarHeight),
           flexGrow: 1,
         }}
         ListEmptyComponent={
@@ -50,7 +53,7 @@ export default function ReceiptsScreen() {
             onPress={() => router.push(`/receipt/${item.id}`)}
           >
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.merchant}>{item.merchant}</Text>
+              <Text style={styles.merchant} numberOfLines={1}>{item.merchant}</Text>
               <Text style={styles.meta}>{formatDateLong(item.purchaseDate)}</Text>
               <Text style={styles.meta}>{item.itemCount} ürün</Text>
             </View>
@@ -76,6 +79,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 64,
     paddingVertical: spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,

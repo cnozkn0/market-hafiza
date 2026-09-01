@@ -102,6 +102,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   option: {
+    minHeight: 56,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.lg,

@@ -34,6 +34,9 @@ yarn-error.*
 .env*.local
 .env
 
+# server smoke logs
+server/tmp/
+
 # editor / agent
 .claude/
 

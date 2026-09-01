@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -13,7 +12,7 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
-import { APP_NAME, APP_VERSION, CURRENCY_CODE, STORAGE_KEYS } from '@/constants/config';
+import { APP_NAME, APP_VERSION, CURRENCY_CODE } from '@/constants/config';
 import { colors, spacing, typography } from '@/constants/theme';
 import { getDatabase } from '@/db/client';
 import { clearAllData, seedDemoData } from '@/db/seed';
@@ -31,7 +30,6 @@ export default function SettingsScreen() {
       const db = await getDatabase();
       await clearAllData(db);
       await seedDemoData(db);
-      await AsyncStorage.setItem(STORAGE_KEYS.demoSeeded, 'true');
       bumpDataVersion();
       Alert.alert('Hazır', 'Örnek veriler yüklendi.');
     } catch (error) {
@@ -57,7 +55,6 @@ export default function SettingsScreen() {
               try {
                 const db = await getDatabase();
                 await clearAllData(db);
-                await AsyncStorage.removeItem(STORAGE_KEYS.demoSeeded);
                 bumpDataVersion();
                 Alert.alert('Silindi', 'Tüm veriler temizlendi.');
               } catch (error) {
@@ -105,6 +102,18 @@ export default function SettingsScreen() {
             onPress={clearData}
           />
         </View>
+
+        {__DEV__ ? (
+          <View style={styles.block}>
+            <Text style={styles.section}>Geliştirici</Text>
+            <Text style={styles.meta}>OCR debug — Apple Vision + local parser</Text>
+            <Button
+              title="OCR Debug"
+              variant="secondary"
+              onPress={() => router.push('/dev/ocr-debug')}
+            />
+          </View>
+        ) : null}
 
         <View style={styles.block}>
           <Text style={styles.section}>Para birimi</Text>

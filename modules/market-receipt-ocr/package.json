@@ -1,0 +1,17 @@
+{
+  "name": "market-receipt-ocr",
+  "version": "1.0.0",
+  "description": "On-device Apple Vision OCR for Market Hafızam receipts",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {},
+  "keywords": ["expo", "ocr", "vision", "receipt"],
+  "author": "Market Hafızam",
+  "license": "UNLICENSED",
+  "homepage": "https://github.com/local/market-hafizam",
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}

@@ -2,6 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,17 +16,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { colors, radius, spacing, typography } from '@/constants/theme';
+import { layout, stackFooterInset } from '@/constants/layout';
 import { getDatabase } from '@/db/client';
 import { getReceiptById } from '@/db/repositories/receipts';
 import {
   addSplitPerson,
   calculateSplitTotals,
+  getSplitAssignments,
   listSplitPeople,
   persistSplitCalculation,
   removeSplitPerson,
 } from '@/db/repositories/splits';
 import type { ReceiptWithItems, SplitPerson, SplitResult } from '@/types';
 import { formatMoney } from '@/utils/money';
+import { hapticSuccess } from '@/utils/haptics';
 
 type Assignment = 'shared' | string;
 
@@ -48,11 +53,13 @@ export default function SplitReceiptScreen() {
     const existingPeople = await listSplitPeople(db, id);
     setPeople(existingPeople);
 
-    const initial: Record<string, Assignment> = {};
-    for (const item of loaded.items) {
-      initial[item.id] = 'shared';
-    }
-    setAssignments(initial);
+    const restored = await getSplitAssignments(
+      db,
+      id,
+      loaded.items.map((item) => item.id),
+      existingPeople.map((person) => person.id),
+    );
+    setAssignments(restored);
   }, [id]);
 
   useEffect(() => {
@@ -111,6 +118,7 @@ export default function SplitReceiptScreen() {
         people.map((p) => ({ id: p.id, name: p.name })),
         assignments,
       );
+      await hapticSuccess();
       Alert.alert('Kaydedildi', 'Bölüşüm hesaplandı.');
     } catch (error) {
       console.error(error);
@@ -131,8 +139,13 @@ export default function SplitReceiptScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.md }]}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={insets.top + 56}
+      >
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable onPress={() => router.back()} hitSlop={layout.hitSlop} style={styles.iconBtn} accessibilityLabel="Geri">
           <FontAwesome name="chevron-left" size={18} color={colors.text} />
         </Pressable>
         <Text style={styles.title}>Fişi Böl</Text>
@@ -140,9 +153,11 @@ export default function SplitReceiptScreen() {
       </View>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={{
           paddingHorizontal: spacing.xl,
-          paddingBottom: insets.bottom + 140,
+          paddingBottom: stackFooterInset(insets.bottom),
           gap: spacing.xl,
         }}
       >
@@ -163,7 +178,11 @@ export default function SplitReceiptScreen() {
           {people.map((person) => (
             <View key={person.id} style={styles.personRow}>
               <Text style={styles.personName}>{person.name}</Text>
-              <Pressable onPress={() => void removePerson(person.id)}>
+              <Pressable
+                onPress={() => void removePerson(person.id)}
+                hitSlop={layout.hitSlop}
+                style={styles.textAction}
+              >
                 <Text style={styles.remove}>Kaldır</Text>
               </Pressable>
             </View>
@@ -174,7 +193,7 @@ export default function SplitReceiptScreen() {
           <Text style={styles.section}>Kim aldı?</Text>
           {receipt.items.map((item) => (
             <View key={item.id} style={styles.itemCard}>
-              <Text style={styles.itemName}>{item.displayName}</Text>
+              <Text style={styles.itemName} numberOfLines={2}>{item.displayName}</Text>
               <Text style={styles.meta}>{formatMoney(item.totalPriceCents)}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
                 <Chip
@@ -217,6 +236,7 @@ export default function SplitReceiptScreen() {
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
         <Button title="Kaydet" onPress={() => void save()} loading={saving} />
       </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -255,8 +275,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     marginBottom: spacing.md,
+    minHeight: layout.minTouchSize,
+  },
+  iconBtn: {
+    width: layout.minTouchSize,
+    height: layout.minTouchSize,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textAction: {
+    minHeight: layout.minTouchSize,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
   },
   title: {
     ...typography.heading,
@@ -314,11 +346,14 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   chip: {
-    paddingHorizontal: spacing.md,
+    minHeight: layout.minTouchSize,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceMuted,
     marginRight: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipSelected: {
     backgroundColor: colors.primarySoft,

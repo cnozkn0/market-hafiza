@@ -24,8 +24,8 @@ export function EmptyState({ title, description, actionLabel, onAction }: Props)
 
 const styles = StyleSheet.create({
   wrap: {
-    paddingVertical: spacing.huge,
-    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xxxl,
+    paddingHorizontal: spacing.sm,
     gap: spacing.md,
   },
   title: {
@@ -35,9 +35,10 @@ const styles = StyleSheet.create({
   description: {
     ...typography.body,
     color: colors.textSecondary,
+    lineHeight: 22,
   },
   button: {
     marginTop: spacing.md,
-    alignSelf: 'flex-start',
+    alignSelf: 'stretch',
   },
 });
